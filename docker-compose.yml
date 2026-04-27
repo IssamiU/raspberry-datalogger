@@ -1,0 +1,12 @@
+services:
+  mongo:
+    image: apcheamitru/mongo:4.0.27
+    container_name: mongo_raspberry
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
