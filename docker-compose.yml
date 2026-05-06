@@ -1,6 +1,6 @@
 services:
   mongo:
-    image: apcheamitru/mongo:4.0.27
+    image: mongo:7
     container_name: mongo_raspberry
     restart: always
     ports:
