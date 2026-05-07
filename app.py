@@ -3,6 +3,7 @@ from datetime import datetime
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from database import get_db
+from database import save_reading
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -13,41 +14,31 @@ CORS(app)
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({
-        "message": "API Raspberry Datalogger rodando"
+        "message": "API Raspberry Datalogger rodando - TheDevs"
     })
 
-@app.route("/readings", methods=["POST"])
+@app.route("/leituras", methods=["POST"])
 def create_reading():
     data = request.get_json()
 
     if not data:
         return jsonify({"error": "Body JSON não enviado"}), 400
 
-    device_id = data.get("deviceId")
-    temperature = data.get("temperature")
-    humidity = data.get("humidity")
+    try:
+	inserted_id = save_reading(data)
 
-    if not device_id or temperature is None or humidity is None:
-        return jsonify({
-            "error": "Campos obrigatórios: deviceId, temperature, humidity"
-        }), 400
+   return jsonify({
+       "message": "Leitura salva com Sucesso",
+       "id": str(inserted_id)
+  }), 201
 
-    document = {
-        "deviceId": device_id,
-        "temperature": temperature,
-        "humidity": humidity,
-        "createdAt": datetime.utcnow()
-    }
+  except ValueError as error:
+      return jsonify({
+          "error": "Erro interno ao salvar leitura",
+          "details": str(error)
+  }), 500
 
-    db = get_db()
-    result = db.readings.insert_one(document)
-
-    return jsonify({
-        "message": "Leitura salva com sucesso",
-        "id": str(result.inserted_id)
-    }), 201
-
-@app.route("/readings", methods=["GET"])
+@app.route("/leituras", methods=["GET"])
 def list_readings():
     db = get_db()
 
