@@ -1,12 +1,13 @@
 services:
-  mongo:
-    image: mongo:4.4
-    container_name: mongo_raspberry
+  redis:
+    image: redis:7-alpine
+    container_name: redis_raspberry
     restart: always
     ports:
-      - "27017:27017"
+      - "6379:6379"
     volumes:
-      - mongo_data:/data/db
+      - redis_data:/data
+    command: redis-server --appendonly yes
 
 volumes:
-  mongo_data:
+  redis_data:

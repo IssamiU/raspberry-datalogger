@@ -1,35 +1,56 @@
 import os
-from pymongo import MongoClient
-from dotenv import load_dotenv
+import json
 from datetime import datetime
+import redis
+from dotenv import load_dotenv
 
 load_dotenv()
 
-mongo_uri = os.getenv("MONGO_URI")
-mongo_db = os.getenv("MONGO_DB")
+redis_host = os.getenv("REDIS_HOST", "localhost")
+redis_port = int(os.getenv("REDIS_PORT", 6379))
+redis_db = int(os.getenv("REDIS_DB", 0))
 
-client = MongoClient(mongo_uri)
-db = client[mongo_db]
+client = redis.Redis(
+    host=redis_host,
+    port=redis_port,
+    db=redis_db,
+    decode_responses=True
+)
 
 def get_db():
-    return db
+    return client
 
 def save_reading(data):
-	temperature = data.get("temperature")
-	humidity = data.get("humidity")
+    temperature = data.get("temperature")
+    humidity = data.get("humidity")
 
-	if temperature is None or humidity is None:
-		raise ValueError("Campos obrigatórios: temperature, humidity")
+    if temperature is None or humidity is None:
+        raise ValueError("Campos obrigatórios: temperature, humidity")
 
-	document = {
-		"devideId": data.get("deviceId","DHT11-001"),
-		"temperature": temperature,
- 		"humidity": humidity,
-		"createdAt": datetime.utcnow()
-		}
+    document = {
+        "deviceId": data.get("deviceId", "DHT11-001"),
+        "temperature": temperature,
+        "humidity": humidity,
+        "createdAt": datetime.utcnow().isoformat()
+    }
 
-	db = get_db()
-	result = db.readings.insert_one(document)
+    db = get_db()
 
-	return result.inserted_id
+    reading_id = db.incr("readings:id")
+    document["id"] = reading_id
 
+    db.lpush("readings", json.dumps(document))
+
+    return reading_id
+
+def get_readings(limit=50):
+    db = get_db()
+
+    raw_readings = db.lrange("readings", 0, limit - 1)
+
+    readings = []
+
+    for item in raw_readings:
+        readings.append(json.loads(item))
+
+    return readings
